@@ -10,6 +10,7 @@ Three algorithms cover the main design trade-offs:
 |-----------|--------------|-----------|
 | **MRLC** | Maximum latency (cycles) | Minimise randomness (bits) |
 | **MLRC** | Maximum randomness (bits) | Minimise latency (cycles) |
+| **MARLC** | Maximum randomness (bits),Maximum latency (cycles) | Minimise area |
 
 
 ---
@@ -107,7 +108,7 @@ gcc --version
 ```bash
 # 1. Clone / download the repository
 git clone <repo-url>
-cd TETRIS-artifact/src
+cd MARLC/src
 
 # 2. (Recommended) Create a virtual environment
 python3 -m venv myenv
@@ -124,7 +125,10 @@ pip install -r requirement.txt
 
 ```bash
 # See all available designs
-python src/run_mrlc.py --list-designs
+python src/run_marlc.py --list-designs
+
+# MARLC: minimise area, Canright S-box, latency ≤ 4 cycles, randomness ≤ 168 bits, order d=1
+python src/run_mrlc.py --design Canright_sbox.c --randomness --latency 4 --order 1
 
 # MRLC: minimise randomness, Canright S-box, latency ≤ 4 cycles, order d=1
 python src/run_mrlc.py --design Canright_sbox.c --latency 4 --order 1
@@ -159,9 +163,11 @@ make all-synth    # same, with Yosys synthesis — adds area (kGE) to tables (sl
 cd src            # Only inside the TETRIS source
 make mrlc         # MRLC only  (no synthesis)
 make mlrc         # MLRC only  (no synthesis)
+make marlc         # MARLC only  (no synthesis)
 
 make mrlc-synth   # MRLC with Yosys synthesis
-make mlrc-synth   # MLRC with synthesis
+make mlrc-synth   # MLRC with Yosys synthesis
+make marlc-synth   # MRLC with Yosys synthesis
 ```
 
 Or equivalently via the script directly:
@@ -169,6 +175,7 @@ Or equivalently via the script directly:
 ```bash
 python3 src/run_all_experiments.py --algo mrlc
 python3 src/run_all_experiments.py --algo mlrc
+python3 src/run_all_experiments.py --algo marlc
 ```
 
 ### Regenerate tables without re-running
@@ -281,7 +288,44 @@ python src/run_mlrc.py --design skinny_sbox_nor.c --randomness 80 --order 1 --sk
 ```
 
 ---
+### MARLC — Minimize Area Under Randomness under Latency Constraint
 
+Given a Randomness and latency budget, MARLC finds the gadget assignment that uses the least area while staying within the randomness(bits) and latency limit.
+
+**Use when** you have a fixed clock and random bits budget (throughput requirement) and want to minimise the overall design area.
+
+```bash
+python src/run_marlc.py --design <design>.c --randomness <bits> --latency <cycles> --order <d> [options]
+```
+
+**MARLC-specific flag:**
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--latency N` | Maximum latency in clock cycles | required |
+| `randomness bits` | Maximum randomness bits budget | required |
+
+**Examples:**
+
+```bash
+# Canright S-box, order d=1, latency ≤ 4 cycles, randomness ≤ 120
+python src/run_marlc.py --design Canright_sbox.c --randomness 120 --latency 4 --order 1
+
+# Boyer-Peralta S-box, order d=2, latency ≤ 5 cycles, randomness ≤ 200
+python src/run_marlc.py --design Boyer_Peraltas_sbox.c --randomness 200 --latency 5 --order 2
+
+# Skinny S-box, order d=1, skip synthesis for a quick estimate
+python src/run_marlc.py --design skinny_sbox_nor.c --randomness 50 --latency 3 --order 1 --skip-synth
+
+# Include COMAR gadget (order d=1 only)
+python src/run_marlc.py --design Canright_sbox.c --randomness 40 --latency 4 --order 1 --use-comar
+
+# Save results to a custom directory
+python src/run_marlc.py --design Canright_sbox.c --randomness 40 --latency 4 --order 1 \
+    --output-dir ./my_results/canright_lat4
+```
+
+---
 ## Generate Tables 6,7,8
 ```bash
 make mlrc-synth
