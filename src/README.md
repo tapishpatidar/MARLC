@@ -24,6 +24,7 @@ Three algorithms cover the main design trade-offs:
 5. [Algorithm reference](#algorithm-reference)
    - [MRLC](#mrlc--minimize-randomness-under-latency-constraint)
    - [MLRC](#mlrc--minimize-latency-under-randomness-constraint)
+   - [MARLC](#marlc--minimize-area-under-randomness-and-latency-constraint)
 
 6. [Verification](#verification)
 7. [Adding your own design](#adding-your-own-design)
@@ -288,7 +289,7 @@ python src/run_mlrc.py --design skinny_sbox_nor.c --randomness 80 --order 1 --sk
 ```
 
 ---
-### MARLC — Minimize Area Under Randomness under Latency Constraint
+### MARLC — Minimize Area Under Randomness and Latency Constraint
 
 Given a Randomness and latency budget, MARLC finds the gadget assignment that uses the least area while staying within the randomness(bits) and latency limit.
 
