@@ -1,26 +1,20 @@
-# TCHES 2026 Artifact Submission
-
-This artifact accompanies the conditionally accepted paper:
-
-**TETRIS: Automated Design Space Exploration of Randomness-Latency Trade-offs in Masked Hardware**
-Nilotpola Sarma, Tapish Patidar, Nupur Brahamanya, Chandan Karfa
-IACR Transactions on Cryptographic Hardware and Embedded Systems, Vol. 2026, Issue 4
+# MARLC Artifact
 
 
 ## Scope
 
 This artifact reproduces the MRLC (Minimize Randomness under Latency Constraint) and MLRC (Minimize Latency under Randomness Constraint) algorithms described in the paper.
 
-The repository also contains a MARC algorithm (multi-constraint area minimization). MARC is ongoing work and **not** part of this artifact's evaluation, so it is disabled from the default reproduction flow.
+The repository also contains a MRLC (Minimize Randomness under Latency Constraint) and MLRC (Minimize Latency under Randomness Constraint). MLRC and MRLC is previous work and **not** part of this artifact's evaluation.
 
 ## What the artifact contains
 
-- Full implementation of the two DSE algorithms in the paper: MRLC (Algorithm 4/9) and MLRC (Algorithm 6/10).
+- Full implementation of the three DSE algorithms in the paper: MARLC, MRLC and MLRC.
 - Complete gadget library: HPC1, HPC2, HPC3, HPC2o, HPC3o, COMAR, DOMAND.
-- Implementation of the four asymmetric-gadget transforms (Algorithms 7/8 and Section 9).
+- Implementation of the four asymmetric-gadget transforms.
 - Benchmark designs used in the paper: Boyer-Peralta AES S-box, Canright AES S-box, SKINNY S-box.
 - MaskedHLS integration for register balancing and Verilog RTL generation (in `src/MaskedHLS_LP/`).
-- Reproduction scripts (`src/run_mrlc.py`, `src/run_mlrc.py`, `src/run_all_experiments.py`) plus a `src/Makefile`.
+- Reproduction scripts (`src/run_marlc.py`,`src/run_mrlc.py`, `src/run_mlrc.py`, `src/run_all_experiments.py`) plus a `src/Makefile`.
 - Functional verification script (`run_verify.py`) that confirms C-level and RTL-level equivalence of generated designs against unmasked golden references (4096 test cases per design).
 - Cached COMPRESS comparison data in `COMPRESS-results/compress_logs/` (89 stats.json files) plus the COMPRESS source code in `COMPRESS-results/compress/` for reviewers who wish to re-run the comparison from scratch.
 - VERICA PINI verification logs in `verification/` for the paper's Table 9 first-order security proofs.
@@ -31,13 +25,16 @@ The repository also contains a MARC algorithm (multi-constraint area minimizatio
 
 | Paper element | Reproduction command | Notes |
 |---|---|---|
+| MARLC on Boyer-Peralta  | `make marlc-synth` | Reports latency, randomness, area, runtime |
+| MARLC on Canright  | `make marlc-synth` | Included in same batch run |
+| MARLC on SKINNY | `make marlc-synth` | Included in same batch run |
 | MRLC on Boyer-Peralta  | `make mrlc-synth` | Reports latency, randomness, area, runtime |
 | MRLC on Canright  | `make mrlc-synth` | Included in same batch run |
 | MRLC on SKINNY | `make mrlc-synth` | Included in same batch run |
 | MLRC on Boyer-Peralta  | `make mlrc-synth` | Reports latency, randomness, area, runtime |
 | MLRC on SKINNY  | `make mlrc-synth` | Included in same batch run |
 | MLRC on Canright | `make mlrc-synth` | Included in same batch run |
-| All MRLC + MLRC results | `make all-synth` | Runs everything; ~30-45 minutes with synthesis |
+| All MARLC + MRLC + MLRC results | `make all-synth` | Runs everything; ~30-45 minutes with synthesis |
 | DSE runtimes | See per-run output | Sub-second for S-box benchmarks |
 
 ### With COMPRESS comparision for MRLC (since COMPRESS is MRLC-only optimization)
@@ -46,7 +43,7 @@ Refer to COMPRESS-results/README.md and COMPRESS-results/PROVENANCE.md
 
 ### **VERICA PINI verification results (Table 9)** were produced with VERICA 3.1.0. Log files from our runs are included in `verification/`;
 
-Our TETRIS DSE runtime numbers, area (via Yosys), latency (in cycles), and randomness (in bits) are all fully reproducible with the open-source tools listed below.
+Our DSE runtime numbers, area (via Yosys), latency (in cycles), and randomness (in bits) are all fully reproducible with the open-source tools listed below.
 
 ## Comparision with COMPRESS
 
@@ -76,8 +73,8 @@ Our TETRIS DSE runtime numbers, area (via Yosys), latency (in cycles), and rando
 ### Native install
 
 ```bash
-git clone https://github.com/nilotpolas/TETRIS-artifact.git
-cd TETRIS-artifact
+git clone https://github.com/tapishpatidar/MARLC.git
+cd MARLC
 cd src
 python3.10 -m venv myenv
 source myenv/bin/activate
@@ -92,10 +89,10 @@ sudo apt install graphviz iverilog build-essential
 ### Smoke test (no synthesis)
 
 ```bash
-make mrlc
+make marlc
 ```
 
-Expected: MRLC runs on all three benchmarks at four masking orders and three latency budgets (36 configurations) and prints a summary table to the terminal.
+Expected: MARLC runs on all three benchmarks at four masking orders and three latency budgets (36 configurations) and prints a summary table to the terminal.
 
 ### Full reproduction (with synthesis)
 
@@ -103,13 +100,14 @@ Expected: MRLC runs on all three benchmarks at four masking orders and three lat
 make all-synth
 ```
 
-Expected: MRLC + MLRC run on all three benchmarks with Yosys synthesis, producing area numbers alongside latency and randomness. Results in `src/Results/all_results.txt`.
+Expected: MARLC + MRLC + MLRC run on all three benchmarks with Yosys synthesis, producing area numbers alongside latency and randomness. Results in `src/Results/all_results.txt`.
 
 ### Individual experiments
 
 Refer to the src/README.md for per-algorithm flags and examples. Key commands:
 
 ```bash
+python run_marlc.py --design Canright_sbox.c --randomness 72 --latency 4 --order 1
 python run_mrlc.py --design Canright_sbox.c --latency 4 --order 1
 python run_mlrc.py --design Boyer_Peraltas_sbox.c --randomness 168 --order 2
 ```
@@ -120,7 +118,7 @@ Every generated masked design can be verified against its unmasked golden refere
 
 ```bash
 cd src
-python run_verify.py --design Canright_sbox.c --latency 4 --order 1 --results-dir Results/Canright_sbox/MRLC_d1_lat4 --rtl Results/Canright_sbox/MRLC_d1_lat4/design_synth.v 
+python run_verify.py --design Canright_sbox.c --randomness 72 --latency 4 --order 1 --results-dir Results/Canright_sbox/MARLC_d1_lat4 --rtl Results/Canright_sbox/MARLC_d1_lat4/design_synth.v 
 ```
 
 Expected output (verified in our tests):
@@ -175,7 +173,7 @@ docker run --rm tetris-artifact bash -c \
        --results-dir Results/Canright_sbox/MRLC_d1_lat4"
 ```
 
-The `--latency` value passed to `run_verify.py` must match the value used for `run_mrlc.py`. A mismatch causes the testbench to sample the pipeline at the wrong cycle and report a spurious failure.
+The `--latency` and `--randomness` value passed to `run_verify.py` must match the value used for `run_marlc.py`. A mismatch causes the testbench to sample the pipeline at the wrong cycle and report a spurious failure.
 
 > **Note:** if you encounter `permission denied while trying to connect to the Docker daemon socket`, either prefix these commands with `sudo`, or add your user to the `docker` group with `sudo usermod -aG docker $USER && newgrp docker`.
 ---
@@ -255,20 +253,6 @@ The `--latency` value passed to `run_verify.py` must match the value used for `r
     └── SKINNY_NOR
 ```
 
-## Mapping from paper to code
-
-| Paper section / algorithm | Code location |
-|---|---|
-| Algorithm 1 (Linear Gadget) | `src/Gadgets/base.py`, linear gadget class |
-| Algorithm 2 (Linear NOT Gadget) | `src/Gadgets/base.py`, NOT gadget class |
-| Algorithm 3 (ReduceRandomnessWithBufferLatency) | `src/DSE_algorithm/mrlc.py`: `MRLC.initialise_dp`, `MRLC.dp_iteration` (DP over level × bonus latency spent × COMAR used), `MRLC.choose_gadgets_for_each_level` (backtracking) |
-| Algorithm 4 (MRLCWrapper) | `src/DSE_algorithm/mrlc.py::MRLC._mrlc_dp` (entry point) |
-| Algorithm 5 (referenced) | `src/DSE_algorithm/mrlc.py::MRLC.initial_gadget_and_list_possible_replacement` (minimum-latency gadget and bonus latency) |
-| Algorithm 6 (MLRC) | `src/DSE_algorithm/mlrc.py::MLRC.mlrc` (entry point). Helpers: `initial_gadget_and_list_possible_replacement`, `_compute_randomness_budget`, `construct_min_heap`, `find_min_gate_level`, `_replace_full_level`, `_find_best_area_gadget`, `_replace_partial_level`, `_compute_critical_path_latency` |
-| Algorithm 7 (Transform 1) | `src/Gadgets/` (`HPC2Swapped`, `HPC2oSwapped`); applied in `mrlc.py::MRLC._mrlc_dp` (step 2.5, via `optimize_mrlc_with_asymmetric_gadgets`) and preserved in `MRLC.nodes_gadget_assignment`; in `mlrc.py::MLRC.optimize_gadget_mapping_for_cost_asymmetric` |
-| Algorithm 8 (Transforms 2, 3, 4) | `_analyze_and_xor_tree_for_patterns` (AND→XOR pattern detection) and `nodes_gadget_assignment` (HPC2→HPC2o, HPC3→HPC3o, HPC2_swapped→HPC2o_swapped), in both `mrlc.py::MRLC` and `mlrc.py::MLRC` |
-| Section 9 (Asymmetric Gadget Composition) | `src/asymmetric_gadget_optimization.py` (`optimize_mrlc_with_asymmetric_gadgets`); `src/asymmetric_latency_optimizer.py` (`AsymmetricLatencyOptimizer`); `MLRC._compute_arrival_depths` |
-
 
 ## Runtime and hardware
 
@@ -278,10 +262,11 @@ Expected runtimes on Intel i7-8700 @ 3.20 GHz, 16 GB RAM (Ubuntu 22.04):
 |---|---|---|
 | Single MRLC or MLRC run (no synth) | sub-second | DSE only |
 | Single MRLC or MLRC run (with synth) | 1-3 minutes | Dominated by Yosys |
+| `make marlc` (36 configs, no synth) | ~20 minutes | |
 | `make mrlc` (36 configs, no synth) | ~15 minutes | |
 | `make mlrc` (48 configs, no synth) | ~16 minutes | |
-| `make all` (MRLC + MLRC, no synth) | ~30 minutes | |
-| `make all-synth` (MRLC + MLRC, with synth) | ~45-60 minutes | Adds Yosys per-config |
+| `make all` (MARLC + MRLC + MLRC, no synth) | ~40 minutes | |
+| `make all-synth` (MARLC + MRLC + MLRC, with synth) | ~60-75 minutes | Adds Yosys per-config |
 
 ## Contact
 
